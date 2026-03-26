@@ -105,11 +105,12 @@ function App() {
     })
 
     popupRef.current = new maplibregl.Popup({
+      anchor: 'left',
       closeButton: true,
       closeOnClick: false,
       maxWidth: '340px',
       className: 'factory-popup',
-      offset: 18,
+      offset: [18, 0],
     })
 
     const handleResize = () => {
@@ -311,7 +312,7 @@ function App() {
 
     mapRef.current.flyTo({
       center: feature.geometry.coordinates,
-      zoom: 9,
+      zoom: 11,
       duration: 700,
       essential: true,
     })
