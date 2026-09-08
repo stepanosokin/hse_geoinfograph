@@ -22,7 +22,7 @@ import {
   parseFactoriesData,
 } from './data-utils'
 
-const DATA_URL = '/data/factories_rf.json'
+const DATA_URL = './data/factories_rf.json'
 const MAP_STYLE = {
   version: 8,
   sources: {

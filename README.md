@@ -60,8 +60,8 @@
 - круговая диаграмма по отраслям (`type_gen`);
 - столбчатая диаграмма по численности сотрудников (`empl_cnt`);
 - классификация численности сотрудников методом natural breaks (Jenks);
-- контейнерный запуск через `docker compose`;
-- bind mount для директории `data`, чтобы исходные данные оставались вне образа и могли заменяться без пересборки фронтенда.
+- контейнерный запуск через `docker build`/`docker run`;
+- данные `data/` копируются в образ на этапе сборки в `/usr/share/nginx/html/data`.
 
 ---
 
@@ -98,7 +98,7 @@
   - `Vite` для сборки фронтенда;
   - `Nginx` для раздачи статики;
   - `Dockerfile` для сборки и публикации;
-  - `docker-compose.yml` для запуска сервиса и монтирования данных.
+  - `data/` копируются в образ при сборке.
 
 ### Почему здесь нет backend-сервиса
 
@@ -125,12 +125,11 @@ hse_geoinfograph/
 │  │  ├─ data-utils.js
 │  │  ├─ main.jsx
 │  │  └─ styles.css
-│  ├─ Dockerfile
 │  ├─ index.html
 │  ├─ nginx.conf
 │  ├─ package.json
 │  └─ vite.config.js
-├─ docker-compose.yml
+├─ Dockerfile
 └─ README.md
 ```
 
@@ -164,20 +163,16 @@ hse_geoinfograph/
   - входная точка приложения;
   - монтирует `App` в `#root`.
 
-- **`frontend/Dockerfile`**
+- **`Dockerfile`**
   - многостадийная сборка:
     - этап сборки через Node.js;
-    - этап публикации через Nginx.
+    - этап публикации через Nginx;
+    - данные из `data/` копируются в образ.
 
 - **`frontend/nginx.conf`**
   - раздаёт собранный SPA;
   - обслуживает `/data/`;
   - поддерживает `try_files` для клиентского роутинга.
-
-- **`docker-compose.yml`**
-  - поднимает сервис `web`;
-  - публикует приложение на хост-порт `5000`;
-  - монтирует локальную папку `data` в контейнер в режиме read-only.
 
 ---
 
@@ -534,57 +529,37 @@ Popup стилизован под общий дизайн приложения:
 
 ## Dockerfile
 
-`frontend/Dockerfile` использует двухэтапную сборку.
+`Dockerfile` в корне проекта использует двухэтапную сборку.
 
 ### Этап 1. Build
 
 На основе `node:22-alpine`:
 
-- копируется `package.json`;
+- копируется `frontend/package.json`;
 - устанавливаются зависимости;
-- копируется исходный код;
+- копируется исходный код фронтенда;
 - выполняется `npm run build`.
 
 ### Этап 2. Runtime
 
 На основе `nginx:1.27-alpine`:
 
-- копируется конфигурация `nginx.conf`;
+- копируется конфигурация `frontend/nginx.conf`;
 - копируется содержимое `dist` в `/usr/share/nginx/html`;
+- копируется содержимое `data/` в `/usr/share/nginx/html/data/`;
 - публикуется порт `80` внутри контейнера.
-
-## Docker Compose
-
-Файл `docker-compose.yml` описывает сервис:
-
-- **`web`** — веб-приложение.
-
-Параметры:
-
-- сборка из каталога `./frontend`;
-- публикация `5000:80`;
-- bind mount:
-
-```yaml
-./data:/usr/share/nginx/html/data:ro
-```
-
-Это означает, что:
-
-- JSON-данные не «запекаются» в образ;
-- их можно обновлять отдельно;
-- контейнер читает данные только в режиме read-only.
 
 ---
 
 ## Запуск проекта
 
-## Вариант 1. Через Docker Compose
+## Вариант 1. Через Docker
 
 Основной рекомендуемый способ:
 
 ```powershell
-docker compose up --build
+docker build -t hse_geoinfograph-web .
+docker run -d -p 5000:80 --name hse_geoinfograph-web hse_geoinfograph-web
 ```
 
 После запуска приложение доступно по адресу:
@@ -596,7 +571,8 @@ http://localhost:5000
 ## Остановка
 
 ```powershell
-docker compose down
+docker stop hse_geoinfograph-web
+docker rm hse_geoinfograph-web
 ```
 
 ---
